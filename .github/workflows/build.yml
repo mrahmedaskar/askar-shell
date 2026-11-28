@@ -1,0 +1,39 @@
+name: Build shell APK
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Arrange project folders
+        run: |
+          mkdir -p shell/src/main/java/com/askar/shell shell/src/main/assets/www
+          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do mkdir -p shell/src/main/res/mipmap-$d; done
+          cp root-build.gradle.kts build.gradle.kts
+          cp shell-build.gradle.kts shell/build.gradle.kts
+          touch shell/proguard-rules.pro
+          cp AndroidManifest.xml shell/src/main/AndroidManifest.xml
+          cp MainActivity.java shell/src/main/java/com/askar/shell/MainActivity.java
+          cp askar_config.json shell/src/main/assets/askar_config.json
+          cp index.html shell/src/main/assets/www/index.html
+          cp ic_48.png shell/src/main/res/mipmap-mdpi/ic_launcher.png
+          cp ic_72.png shell/src/main/res/mipmap-hdpi/ic_launcher.png
+          cp ic_96.png shell/src/main/res/mipmap-xhdpi/ic_launcher.png
+          cp ic_144.png shell/src/main/res/mipmap-xxhdpi/ic_launcher.png
+          cp ic_192.png shell/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          find shell -type f
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build
+        run: gradle :shell:assembleRelease --no-daemon --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shell-apk
+          path: shell/build/outputs/apk/release/*.apk
